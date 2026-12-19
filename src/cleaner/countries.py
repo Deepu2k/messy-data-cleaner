@@ -76,9 +76,13 @@ FUZZY_CUTOFF = 0.8
 FUZZY_MIN_LENGTH = 6  # "us" -> "uk" is one letter apart; never fuzzy-match short codes
 
 
+# Letters that are not "a letter plus an accent" in Unicode, so NFKD leaves them alone.
+_PLAIN = str.maketrans({"ł": "l", "Ł": "L", "ø": "o", "Ø": "O", "æ": "ae", "Æ": "AE", "ß": "ss", "đ": "d"})
+
+
 def compact(text: str) -> str:
     """Accents stripped, lowercase, letters only: 'U. S.' -> 'us', 'México' -> 'mexico'."""
-    decomposed = unicodedata.normalize("NFKD", text)
+    decomposed = unicodedata.normalize("NFKD", text.translate(_PLAIN))
     return re.sub(r"[^a-z]", "", "".join(c for c in decomposed if not unicodedata.combining(c)).lower())
 
 

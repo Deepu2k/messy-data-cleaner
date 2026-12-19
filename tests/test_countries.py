@@ -7,6 +7,7 @@ def test_compact():
     assert compact("U. S.") == "us"
     assert compact("México") == "mexico"
     assert compact("United  States") == "unitedstates"
+    assert compact("Złoty") == "zloty"  # ł does not decompose to l + accent
 
 
 @pytest.mark.parametrize(
