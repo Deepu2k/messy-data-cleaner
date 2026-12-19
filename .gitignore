@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+build/
+# Downloaded and generated data: recreated by `python -m cleaner`
+data/raw/
+outputs/*.csv
