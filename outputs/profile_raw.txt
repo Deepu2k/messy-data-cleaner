@@ -1,0 +1,22 @@
+Raw data: 26,232 rows
+
+column                                       missing  distinct  range / most common
+--------------------------------------------------------------------------------------------------------------
+timestamp                                       0.0%    23,454  4/27/2021 11:05:08 (5), 4/27/2021 11:05:17 (5), 4/27/2021 11:12:58 (5)
+how_old_are_you                                 0.0%         7  25-34 (11,748), 35-44 (9,398), 45-54 (3,042)
+industry                                        0.2%     1,068  Computing or Tech (4,360), Education (Higher Ed (2,359), Nonprofits (2,331)
+job_title                                       0.0%    12,620  Software Engineer (289), Project Manager (242), Director (211)
+additional_context_on_job_title                74.2%     6,477  Fundraising (23), In commercial real e (10), Attorney (9)
+annual_salary                                   0.0%     3,489  0.00 .. 870,000,000 (median 76,000)
+other_monetary_comp                            25.9%       800  0.00 .. 120,000,000 (median 2,000)
+currency                                        0.0%        11  USD (21,852), CAD (1,564), GBP (1,521)
+currency_other                                 99.4%        96  USD (10), NOK (9), DKK (9)
+additional_context_on_income                   89.1%     2,799  Stock options (4), Base salary + commis (4), Commission (3)
+country                                         0.0%       294  United States (9,010), USA (7,918), US (2,485)
+state                                          17.9%       124  California (2,436), New York (2,042), Massachusetts (1,456)
+city                                            0.4%     4,003  Boston (794), Chicago (769), New York (745)
+overall_years_of_professional_experience        0.0%         8  11 - 20 years (9,139), 8 - 10 years (5,041), 5-7 years (4,515)
+years_of_experience_in_field                    0.0%         8  11 - 20 years (6,245), 5-7 years (6,114), 2 - 4 years (5,737)
+highest_level_of_education_completed            0.7%         6  College degree (12,584), Master's degree (8,387), Some college (1,880)
+gender                                          0.6%         5  Woman (20,359), Man (4,743), Non-binary (713)
+race                                            0.6%        47  White (21,909), Asian or Asian Ameri (1,217), Black or African Ame (618)

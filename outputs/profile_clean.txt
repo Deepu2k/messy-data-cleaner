@@ -1,0 +1,29 @@
+Cleaned data: 26,084 rows
+
+column                                       missing  distinct  range / most common
+--------------------------------------------------------------------------------------------------------------
+response_id                                     0.0%    26,084  1.00 .. 26,232 (median 13,090)
+submitted_at                                    0.0%    23,318  2021-04-27T11:02:10 .. 2021-05-17T19:48:52
+age_range                                       0.0%         7  25-34 (11,675), 35-44 (9,355), 45-54 (3,025)
+industry                                        0.2%       955  Computing or Tech (4,336), Education (Higher Ed (2,351), Nonprofits (2,315)
+job_title                                       0.0%    11,414  Software Engineer (366), Project Manager (280), Senior Software Engi (239)
+job_title_context                              74.3%     6,476  Fundraising (23), Attorney (9), Librarian (8)
+annual_salary                                   0.0%     3,489  0.00 .. 870,000,000 (median 75,708)
+other_comp                                     25.8%       797  0.00 .. 120,000,000 (median 2,000)
+currency                                        0.0%        35  USD (21,727), CAD (1,558), GBP (1,518)
+currency_source                                 0.0%         5  listed (25,480), from_country (457), typed (132)
+salary_usd                                      0.2%     4,454  0.00 .. 3,000,000 (median 75,000)
+other_comp_usd                                 26.0%     1,168  0.00 .. 1,400,000 (median 2,000)
+salary_flag                                    99.4%         4  too_low (98), no_fx_rate (42), unknown_currency (9)
+income_context                                 89.1%     2,799  Stock options (4), Base salary + commis (4), Commission (3)
+country                                         0.2%        91  United States (21,548), Canada (1,570), United Kingdom (1,523)
+country_raw                                     0.0%       293  United States (8,936), USA (7,891), US (2,467)
+country_match                                   0.0%         6  alias (13,145), exact (12,766), fuzzy (90)
+state                                          17.9%       124  California (2,419), New York (2,027), Massachusetts (1,442)
+state_count                                     0.0%         8  0.00 .. 11.00 (median 1.00)
+city                                            0.4%     3,690  Boston (799), Chicago (773), New York (767)
+years_experience_overall                        0.0%         8  11-20 years (9,085), 8-10 years (5,018), 5-7 years (4,488)
+years_experience_field                          0.0%         8  11-20 years (6,212), 5-7 years (6,080), 2-4 years (5,693)
+education                                       0.7%         6  College degree (12,522), Master's degree (8,345), Some college (1,861)
+gender                                          0.6%         4  Woman (20,249), Man (4,712), Non-binary (708)
+race                                            0.6%        47  White (21,791), Asian or Asian Ameri (1,206), Black or African Ame (612)
