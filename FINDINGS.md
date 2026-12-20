@@ -1,84 +1,94 @@
-# The three dirtiest problems
+# What I found
 
-From cleaning the Ask a Manager 2021 salary survey: 26,232 responses, 18 columns.
-All numbers come from `python -m cleaner` (see `outputs/cleaning_report.json`).
+The Ask a Manager 2021 salary survey has 26,232 responses and 18 columns. Here are the three
+worst problems I ran into, what I did about each, and what I left alone. The numbers come from
+`python -m cleaner` (see `outputs/cleaning_report.json`).
 
-## 1. Country is free text: 294 answers for 91 countries
+## 1. Nobody agrees on how to spell their country
 
-People typed their country instead of picking it from a list. "United States" alone appears
-77 different ways: `USA`, `U.S.`, `Usa`, `united states`, `UnitedStates`, `U. S`, `America`, a 🇺🇸
-emoji, and typos such as `Uniyed states`, `Untied States` and `United Statues`. The UK shows up as
-`UK`, `England`, `Scotland`, `England, UK.`, `Wales (United Kingdom)` and `United Kindom`. Some
-answers are US states or sentences ("I am located in Canada but I work for a company in the US").
+The survey let people type their country instead of picking it from a list. The result: 294
+different answers for 91 countries.
 
-Grouping by country without fixing this would split the US into dozens of small groups.
+"United States" alone shows up 77 ways. `USA`, `U.S.`, `usa`, `UnitedStates`, `U. S`, `America`,
+a 🇺🇸 emoji, and typos like `Uniyed states`, `Untied States` and `United Statues`. The UK is
+`UK`, `England`, `Scotland`, `England, UK.`, `Wales (United Kingdom)`, and `United Kindom`. Some
+people wrote a US state, and a few wrote whole sentences, like "I am located in Canada but I work
+for a company in the US".
 
-**Fix** (`src/cleaner/countries.py`): exact names and known aliases first, then answers with parts
-("UK, remote") when all the parts agree, then fuzzy matching for typos, but only for answers of six
-letters or more, so `US` is never "corrected" to `UK`. Anything still unclear stays blank, and the
-original answer is kept in `country_raw`.
+If you grouped salaries by country without fixing this, the US would be split into dozens of
+little groups.
 
-**Result:** 294 → 91 countries. 90 rows fixed by fuzzy matching (I checked every one), 33 by their
-parts, 47 rows (0.2%) left unmapped on purpose.
+What I did (`src/cleaner/countries.py`): first check for exact names and known nicknames
+("USA", "England", "Brasil"). Then, for answers like "UK, remote", check whether all the parts
+point to the same country. Only after that, use fuzzy matching to catch typos, and only on
+answers at least six letters long, because short ones are too risky ("US" is one letter away from
+"UK"). Anything still unclear is left blank, and the original answer is kept so nothing is lost.
 
-## 2. Salaries in the wrong unit or the wrong currency
+That brought 294 answers down to 91 countries. Fuzzy matching fixed 90 rows (I checked every one
+by hand), splitting fixed 33, and I left 47 rows (0.2%) blank on purpose.
 
-The `annual_salary` column ranges from 0 to 870,000,000. Three different problems hide in it:
+## 2. Salaries in the wrong units or the wrong currency
 
-- **Typed in thousands.** 85 salaries are under 1,000, such as a Quality Assurance Lead earning
-  "58" and a Chief Data Scientist earning "130". These are almost certainly 58,000 and 130,000, but
-  that is a guess, so I flag them (`too_low`) instead of multiplying by 1,000.
-- **The wrong currency box.** Six people picked one currency from the list and typed another in the
-  "other" box. The 102,000,000 "USD" salary has `COP` typed next to it: Colombian pesos, not
-  dollars. A 640,000 "USD" salary is Danish kroner.
-- **Big numbers that are fine.** The two largest values, 870,000,000 and 180,000,000, are
-  Indonesian rupiah, and the Korean won salaries in the tens of millions are normal pay. They only
-  look like errors before conversion, so outlier checks have to come after converting currency.
+The salary column goes from 0 to 870,000,000. Three separate things are going on in there:
 
-**Fix** (`src/cleaner/money.py`): read the free-text currency box ("Dkk", "BRL (R$)",
-"Indian rupees", "ILS/NIS"), trust it over the list when they disagree, split `AUD/NZD` by country
-(354 AUD, 103 NZD), convert to US dollars with the Federal Reserve's 2021 average rates, and flag
-salaries under $5,000 or over $2,000,000 instead of deleting the rows.
+- **People typing in thousands.** 85 salaries are under 1,000. There's a Quality Assurance Lead
+  making "58" a year and a Chief Data Scientist making "130". They almost certainly meant 58,000
+  and 130,000, but that's my guess, not something the data tells me. So I flagged these instead of
+  multiplying them.
+- **Picking the wrong currency.** Six people chose one currency from the list and then typed a
+  different one in the "other currency" box. The 102,000,000 "US dollar" salary has `COP` typed
+  next to it, so it's Colombian pesos. A 640,000 "US dollar" salary turns out to be Danish kroner.
+- **Huge numbers that are actually fine.** The two biggest salaries, 870 million and 180 million,
+  are Indonesian rupiah, and the Korean won salaries in the tens of millions are normal pay too.
+  They only look wrong before you convert them, which taught me to convert currencies before
+  looking for outliers, not after.
 
-**Result:** 25,933 salaries usable in 2021 US dollars. 151 flagged: 98 too low, 2 too high, 42 in
-currencies the Fed table does not cover (shekels, koruna, pesos and others), 9 with no
-identifiable currency.
+What I did (`src/cleaner/money.py`): read whatever people typed in the currency box ("Dkk",
+"BRL (R$)", "Indian rupees", "ILS/NIS"), go with the typed currency when it disagrees with the
+dropdown, figure out the "AUD/NZD" option from the person's country (354 Australian, 103 New
+Zealand), and convert everything to US dollars using the Federal Reserve's 2021 averages. Anything
+under $5,000 or over $2,000,000 a year gets flagged, but stays in the file.
 
-## 3. Missing values stored as the text "NA"
+In the end, 25,933 salaries can be compared in US dollars. 151 are flagged: 98 too low, 2 too
+high, 42 in currencies the Fed table doesn't cover (shekels, koruna, Philippine pesos and a few
+others), and 9 where I couldn't tell what currency was meant.
 
-The file has almost no empty cells. Missing answers are the two-letter text `NA`, plus a few `N/A`,
-`None` and `-`. A quick profile that counts empty cells reports these columns as complete:
+## 3. Missing answers written as "NA"
 
-| column                            | empty cells | really missing |
-| --------------------------------- | ----------: | -------------: |
-| `currency_other`                  |        0.0% |          99.4% |
-| `additional_context_on_income`    |        0.0% |          89.1% |
-| `additional_context_on_job_title` |        0.0% |          74.2% |
-| `other_monetary_comp`             |        0.0% |          25.9% |
-| `state`                           |        0.0% |          17.9% |
+This one is sneaky. The file has almost no empty cells, because blank answers were saved as the
+letters `NA` (plus a few `N/A`, `None` and `-`). So a quick check says these columns are complete
+when they're mostly empty:
 
-Worse, a numeric column holding the text "NA" cannot be summed or averaged without crashing or
-silently dropping rows.
+| Column | Empty cells | Actually missing |
+| --- | ---: | ---: |
+| `currency_other` | 0.0% | 99.4% |
+| `additional_context_on_income` | 0.0% | 89.1% |
+| `additional_context_on_job_title` | 0.0% | 74.2% |
+| `other_monetary_comp` | 0.0% | 25.9% |
+| `state` | 0.0% | 17.9% |
 
-**Fix** (`src/cleaner/profile.py` and `clean_text` in `src/cleaner/clean.py`): one definition of
-"missing" used by both the profiler and every cleaning function, so blanks are real blanks in the
-cleaned file.
+It also breaks the math: you can't add up a column of numbers that has the word "NA" in it.
 
-## Also fixed
+What I did (`src/cleaner/profile.py`, and `clean_text` in `src/cleaner/clean.py`): one definition
+of "missing" that the profile and every cleaning step share, so blanks are real blanks in the
+clean file.
 
-- **148 resubmissions:** rows identical to an earlier one on all 17 answers, including free-text job
-  title and city, with only the timestamp different. The earliest is kept.
-- **Inconsistent categories:** experience bands written as both `5-7 years` and `11 - 20 years`;
-  `Prefer not to answer` next to the offered `Other or prefer not to answer`; industries, cities and
-  job titles that differ only in case or spacing (industry: 1,068 → 955 distinct).
-- **Dates:** timestamps in US order with no zero padding (`4/27/2021 9:02:10`), converted to ISO 8601
-  (`2021-04-27T09:02:10`). All 26,232 parse.
-- **Multi-value answers:** 96 people work in more than one state (`Massachusetts, Rhode Island`).
-  States are split; race is not, because one of its options contains commas.
+## Smaller things I fixed along the way
 
-## Not fixed
+- **148 duplicate submissions.** Rows that match an earlier row on all 17 answers, free-text job
+  title and city included, with only the timestamp different. I kept the first one.
+- **Categories written two ways.** Experience shows up as `5-7 years` and `11 - 20 years`. One
+  person picked `Prefer not to answer` when the form's option was `Other or prefer not to answer`.
+  Industries, cities and job titles that only differed by capital letters or spacing are merged
+  (industry went from 1,068 versions to 955).
+- **Dates.** Timestamps like `4/27/2021 9:02:10` are now `2021-04-27T09:02:10`. All 26,232 parsed.
+- **More than one state.** 96 people listed several states (`Massachusetts, Rhode Island`), so I
+  split those. I didn't split the race column, because one of its options has commas in its name.
 
-- Job titles stay free text (11,414 distinct). Grouping "Sr. Software Engineer" with "Senior
-  Software Engineer" needs a title taxonomy, not string rules.
-- Cities with different names for the same place ("NYC", "New York") are not merged.
-- Salaries flagged `too_low` are not corrected; whoever uses the data decides.
+## What I didn't fix
+
+- Job titles are still free text: 11,414 different ones. Matching "Sr. Software Engineer" with
+  "Senior Software Engineer" needs a proper list of job titles, not a few string rules.
+- Cities with different names for the same place, like "NYC" and "New York", are still separate.
+- Salaries I flagged as too low are left as they are. Whoever uses the data can decide what to do
+  with them.

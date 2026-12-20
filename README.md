@@ -2,103 +2,110 @@
 
 [![CI](https://github.com/Deepu2k/messy-data-cleaner/actions/workflows/ci.yml/badge.svg)](https://github.com/Deepu2k/messy-data-cleaner/actions/workflows/ci.yml)
 
-Profiling and cleaning a genuinely messy public dataset, the
-[Ask a Manager 2021 salary survey](https://www.askamanager.org/) (26,232 responses), in **pure
-Python**: `csv`, `re`, `datetime`, `difflib`, `collections`. No pandas. matplotlib only draws the
-charts.
+I wanted to clean a dataset that was messy for real, not a tutorial file with a few planted
+nulls. The [Ask a Manager 2021 salary survey](https://www.askamanager.org/) was perfect: 26,232
+people typed their job, salary, currency and country into free-text boxes, and it shows.
 
-The three dirtiest problems, and how I fixed them, are in **[FINDINGS.md](FINDINGS.md)**.
+I cleaned it with plain Python (`csv`, `re`, `datetime`, `difflib`), no pandas, so every fix is
+something I wrote and tested myself. matplotlib only draws the charts.
+
+The short version of what I found is in **[FINDINGS.md](FINDINGS.md)**.
 
 ![Country: 294 spellings → 91 countries](outputs/charts/before_after_country.png)
 
-## Run it
+## Running it
 
-Python 3.10+.
+You need Python 3.10 or newer.
 
 ```bash
 pip install -e ".[dev]"
 python -m cleaner
 ```
 
-That downloads the raw CSV (pinned by SHA-256), then writes to `outputs/`:
+It downloads the survey (and checks it's the exact file I worked with), cleans it, and puts
+everything in `outputs/`:
 
-| File | What it is |
-| --- | --- |
-| `cleaned_survey.csv` | The cleaned data, one row per response |
-| `profile_raw.txt`, `profile_clean.txt` | Row count, % missing, distinct values and ranges per column |
-| `cleaning_report.json` | How many rows each rule changed |
-| `charts/before_after_*.png` | The before / after charts below |
+- `cleaned_survey.csv`: the clean data
+- `profile_raw.txt` and `profile_clean.txt`: row counts, missing values and ranges, before and after
+- `cleaning_report.json`: how many rows each fix touched
+- `charts/`: the charts on this page
 
-The same steps, with commentary and output, are in the notebook
-[`notebooks/walkthrough.ipynb`](notebooks/walkthrough.ipynb).
+If you'd rather read along, the notebook [`notebooks/walkthrough.ipynb`](notebooks/walkthrough.ipynb)
+goes through the same steps with the output showing.
+
+Tests:
 
 ```bash
-pytest          # 137 tests, about 1 second, no network needed
+pytest
 ```
 
-## What changed
+There are 137, they take about a second, and they don't need the internet.
 
-| | Raw | Cleaned |
+## Before and after
+
+| | Before | After |
 | --- | ---: | ---: |
-| Rows | 26,232 | 26,084 (148 resubmissions removed) |
-| Distinct countries | 294 | 91 (47 rows left blank on purpose) |
-| Salary range | 0 – 870,000,000, mixed currencies | 5,100 – 1,900,000 USD for unflagged rows |
-| Salaries flagged | none | 151 (too low, too high, or no exchange rate) |
-| `currency_other` missing | 0.0% (a quick profile) | 99.4% (real) |
-| Timestamps | `4/27/2021 9:02:10` | `2021-04-27T09:02:10` |
+| Rows | 26,232 | 26,084 (148 duplicate submissions removed) |
+| Different country answers | 294 | 91 countries |
+| Salaries | 0 to 870,000,000, in a mix of currencies | 5,100 to 1,900,000 in US dollars (flagged rows set aside) |
+| Salaries I couldn't trust | not marked | 151 flagged |
+| `currency_other` missing | 0% (if you only count empty cells) | 99.4% (once "NA" counts as missing) |
+| Dates | `4/27/2021 9:02:10` | `2021-04-27T09:02:10` |
 
 ![Salary before and after](outputs/charts/before_after_salary.png)
 
 ![Missing values hide as the text NA](outputs/charts/before_after_missing.png)
 
-## Cleaning rules
+## How I approached it
 
-Every rule is a small function with its own tests.
+Each problem got its own small function and its own tests, so I could change one fix without
+breaking the others.
 
-| Problem | Function | Tests |
+| Problem | Where the fix lives | Tests |
 | --- | --- | --- |
-| "NA", "N/A", "-" stored as text | `profile.is_missing`, `clean.clean_text` | `test_profile.py`, `test_basic_values.py` |
-| US-order timestamps without zero padding | `clean.parse_timestamp` | `test_basic_values.py` |
-| Amounts as text, with commas or `$` | `clean.parse_amount` | `test_basic_values.py` |
-| `5-7 years` vs `11 - 20 years` | `clean.normalize_band` | `test_basic_values.py` |
-| 294 spellings of 91 countries | `countries.normalize_country` | `test_countries.py` |
-| Currency typed by hand, or contradicting the list | `money.parse_currency_text`, `money.resolve_currency` | `test_money.py` |
-| Mixed currencies | `money.to_usd` (Federal Reserve 2021 annual averages) | `test_money.py` |
-| Salaries in thousands, or absurd | `money.salary_flag` | `test_money.py` |
-| Case and spacing variants (industry, city, job title) | `clean.unify_spellings` | `test_categories_and_duplicates.py` |
-| Multi-state answers | `clean.split_states` | `test_categories_and_duplicates.py` |
-| Resubmitted forms | `clean.find_resubmissions` | `test_categories_and_duplicates.py` |
-| All of it together | `pipeline.clean_rows` | `test_pipeline.py`, `test_run.py` |
+| "NA", "N/A" and "-" typed as text | `profile.is_missing`, `clean.clean_text` | `test_profile.py`, `test_basic_values.py` |
+| Dates in US order with no zero padding | `clean.parse_timestamp` | `test_basic_values.py` |
+| Amounts with commas or dollar signs | `clean.parse_amount` | `test_basic_values.py` |
+| "5-7 years" next to "11 - 20 years" | `clean.normalize_band` | `test_basic_values.py` |
+| 294 ways of writing 91 countries | `countries.normalize_country` | `test_countries.py` |
+| Currencies typed by hand, or picked wrong | `money.parse_currency_text`, `money.resolve_currency` | `test_money.py` |
+| Salaries in different currencies | `money.to_usd` | `test_money.py` |
+| Salaries typed in thousands, or impossible | `money.salary_flag` | `test_money.py` |
+| "Boston" vs "boston" vs "BOSTON." | `clean.unify_spellings` | `test_categories_and_duplicates.py` |
+| People listing two states | `clean.split_states` | `test_categories_and_duplicates.py` |
+| The same form submitted twice | `clean.find_resubmissions` | `test_categories_and_duplicates.py` |
+| Everything together | `pipeline.clean_rows` | `test_pipeline.py`, `test_run.py` |
 
-Principles I followed:
+A few rules I stuck to:
 
-- **Flag, don't guess.** A salary of "58" is probably 58,000, but the data doesn't say so. It is
-  flagged, not changed. An answer like "Canada and USA" gets no country instead of a wrong one.
-- **Keep the trail.** `response_id` is the raw row number and `country_raw` keeps the original
-  answer, so any cleaned value can be checked against its source.
-- **Check the fuzzy matches.** Fuzzy matching only runs on answers of six letters or more, and I
-  reviewed all 90 matches it made on the real data.
+- **When in doubt, flag it.** Someone who wrote "58" as their salary probably meant 58,000, but I
+  can't know that, so the row gets flagged instead of changed. Same with countries: "Canada and
+  USA" stays blank rather than getting a wrong answer.
+- **Keep the original.** Every cleaned row keeps its row number from the raw file, and the
+  original country answer is kept next to the cleaned one, so you can always check my work.
+- **Don't trust fuzzy matching blindly.** It only runs on answers six letters or longer (so "US"
+  never turns into "UK"), and I read through all 90 matches it made.
 
-## Project layout
+## What's where
 
 ```
 src/cleaner/
-  data.py        download (checksum-pinned), read and write CSV
-  profile.py     per-column profile: missing %, distinct values, ranges
+  data.py        downloading and reading the CSV
+  profile.py     the before/after profile
   clean.py       text, dates, amounts, categories, duplicates
-  countries.py   country names, aliases and matching rules
-  money.py       currencies, USD conversion, salary flags
-  pipeline.py    runs every rule and counts what changed
-  charts.py      before / after charts
-  __main__.py    python -m cleaner
-notebooks/       walkthrough.ipynb (generated by scripts/build_notebook.py)
-tests/           unit tests per rule, plus an end-to-end run on a small messy sample
-outputs/         charts, profiles and report from the last run (the cleaned CSV is not committed)
+  countries.py   country names and the matching rules
+  money.py       currencies, conversion to dollars, salary flags
+  pipeline.py    runs all the fixes and counts what changed
+  charts.py      the charts
+  __main__.py    what runs when you type python -m cleaner
+notebooks/       the walkthrough (built by scripts/build_notebook.py)
+tests/           tests for each fix, plus a full run on a small messy sample file
+outputs/         charts, profiles and report from the latest run
 ```
 
 ## Data
 
-Ask a Manager's 2021 "How much money do you make?" survey, via the
-[TidyTuesday](https://github.com/rfordatascience/tidytuesday) copy from 2021-05-18. Details and
-checksum in [data/README.md](data/README.md). Exchange rates: Federal Reserve
-[G.5A annual release](https://www.federalreserve.gov/releases/g5a/20220103/), 2021 averages.
+The survey is Ask a Manager's 2021 "How much money do you make?", using the copy published by
+[TidyTuesday](https://github.com/rfordatascience/tidytuesday) on 2021-05-18. More detail is in
+[data/README.md](data/README.md). For currency conversion I used the Federal Reserve's 2021
+average exchange rates ([G.5A](https://www.federalreserve.gov/releases/g5a/20220103/)).
